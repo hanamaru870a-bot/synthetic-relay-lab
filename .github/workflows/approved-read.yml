@@ -1,0 +1,27 @@
+name: Synthetic one-shot read (candidate)
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  approved-read:
+    if: github.ref == 'refs/heads/synthetic-read-approved' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.event.repository.fork == false
+    environment: synthetic-read-test
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Approved one-shot read
+        env:
+          MAMORU_LIVE_ENABLED: ${{ vars.MAMORU_LIVE_ENABLED }}
+          MAMORU_APPROVED_REPO: ${{ vars.MAMORU_APPROVED_REPO }}
+          MAMORU_APPROVED_COMMIT: ${{ vars.MAMORU_APPROVED_COMMIT }}
+          MAMORU_RELAY_KEY: ${{ secrets.MAMORU_RELAY_KEY }}
+          MAMORU_RELAY_URL: ${{ secrets.MAMORU_RELAY_URL }}
+          MAMORU_FIXTURE_SHA: ${{ secrets.MAMORU_FIXTURE_SHA }}
+          MAMORU_GITHUB_TOKEN: ${{ github.token }}
+        run: node approved-entry.cjs
