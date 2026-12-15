@@ -1,0 +1,29 @@
+name: Synthetic relay offline regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.cjs'
+      - 'Code.gs'
+      - 'appsscript.json'
+      - 'fixture-*.txt'
+      - 'fixture-*.json'
+      - '.github/workflows/offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.ref == 'refs/heads/main' && github.event.repository.fork == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Run offline regression
+        run: |
+          set -euo pipefail
+          node --version
+          node --test relay.test.cjs review-fixes.test.cjs transport.test.cjs one-shot.test.cjs

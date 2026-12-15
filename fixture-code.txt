@@ -1,0 +1,3 @@
+function mamoruSyntheticMarker() {
+  return 'MAMORU_DEV011_BASELINE_V1';
+}
