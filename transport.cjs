@@ -37,13 +37,16 @@ async function boundedTransport(raw,{url,fetcher,deadlineMs=DEADLINE_MS}){
   return new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks,total));
  }catch(_){return stop();}finally{clearTimeout(timer);ac.abort();cancel();}
 }
-async function runApproved({key,fetcher=fetch,githubToken,env=process.env}={}){
- if(!LIVE_ENABLED||!validEndpoint(APPROVED_URL)||! /^[a-f0-9]{64}$/.test(APPROVED_SHA))throw Error('LIVE_DISABLED');
+async function runApproved({key,fetcher=fetch,githubToken,env=process.env,configuration}={}){
+ // Runtime configuration is supplied only by the protected, pinned workflow entry.
+ // The checked-in defaults remain disabled, and the prior tests retain their entry.
+ const cfg=configuration??{enabled:LIVE_ENABLED,url:APPROVED_URL,sha:APPROVED_SHA,repo:APPROVED_REPO};
+ if(cfg.enabled!==true||!validEndpoint(cfg.url)||typeof cfg.sha!=='string'||! /^[a-f0-9]{64}$/.test(cfg.sha))throw Error('LIVE_DISABLED');
  if(typeof key!=='string'||! /^[a-f0-9]{64}$/.test(key))throw Error('INVALID_REQUEST');
  // A fixed, durable reference must be newly created before any GAS request.
  // No update, delete, or retry; runner restarts cannot reset the reference.
- await claimOnce({repo:APPROVED_REPO,commit:env?.MAMORU_APPROVED_COMMIT,githubToken,env,fetcher});
- const proof=await sendMock({id:ID,sha256:APPROVED_SHA},key,Math.floor(Date.now()/1000),raw=>boundedTransport(raw,{url:APPROVED_URL,fetcher}));
+ await claimOnce({repo:cfg.repo,commit:env?.MAMORU_APPROVED_COMMIT,githubToken,env,fetcher});
+ const proof=await sendMock({id:ID,sha256:cfg.sha},key,Math.floor(Date.now()/1000),raw=>boundedTransport(raw,{url:cfg.url,fetcher}));
  // Never expose MAC, nonce, credentials or raw body to output/logging.
  return {state:proof.state,sha256:proof.sha256,fileCount:proof.fileCount,requests:proof.requests};
 }
